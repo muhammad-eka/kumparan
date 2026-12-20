@@ -2,4 +2,5 @@
 log_level = "INFO"
 
 [sources.sql_database]
+schema = "dbo"
 chunk_size = 50000
