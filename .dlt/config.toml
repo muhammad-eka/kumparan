@@ -1,0 +1,5 @@
+[runtime]
+log_level = "INFO"
+
+[sources.sql_database]
+chunk_size = 50000
