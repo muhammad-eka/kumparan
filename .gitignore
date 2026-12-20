@@ -5,3 +5,7 @@ __pycache__/
 *.log
 tmp/
 data/
+.dlt/secrets.toml
+.pytest_cache/
+.prefect/
+*.egg-info/
