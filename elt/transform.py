@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-from elt.extract_load import pipeline
+from elt.extract_load import get_pipeline
 
 DW_SQL_DIR = Path(__file__).resolve().parent.parent / "sql" / "dw"
 
@@ -12,7 +12,7 @@ def _batches(sql_file: Path) -> list[str]:
 
 
 def run_transform() -> None:
-    with pipeline.sql_client() as client:
+    with get_pipeline().sql_client() as client:
         for name in ("transform.sql", "mart.sql"):
             for batch in _batches(DW_SQL_DIR / name):
                 client.execute_sql(batch)

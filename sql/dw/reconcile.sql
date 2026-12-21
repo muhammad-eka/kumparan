@@ -29,4 +29,3 @@ IF EXISTS (
     WHERE duplicate_ids <> 0 OR source_total <> dw_non_hard_deleted OR source_active <> dw_active OR source_soft_deleted <> dw_soft_deleted
 )
     THROW 51000, 'Reconciliation mismatch detected.', 1;
-GO

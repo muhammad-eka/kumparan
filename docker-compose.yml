@@ -7,6 +7,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "Developer"
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+    mem_limit: 2g
     ports:
       - "${MSSQL_PORT:-1433}:1433"
     volumes:
@@ -25,5 +27,50 @@ services:
       retries: 10
       start_period: 20s
 
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    container_name: kumparan-airflow
+    restart: unless-stopped
+    depends_on:
+      mssql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "sqlite:////opt/airflow/db/airflow.db"
+      AIRFLOW__WEBSERVER__SECRET_KEY: "kumparan-local-airflow-secret"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "60"
+      PYTHONPATH: "/opt/airflow"
+      SOURCES__SQL_DATABASE__CREDENTIALS: "mssql+pyodbc://sa:${MSSQL_SA_PASSWORD}@mssql:1433/kumparan_source?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
+      DESTINATION__MSSQL__CREDENTIALS: "mssql+pyodbc://sa:${MSSQL_SA_PASSWORD}@mssql:1433/kumparan_dw?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes"
+    mem_limit: 1536m
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./elt:/opt/airflow/elt
+      - ./sql:/opt/airflow/sql
+      - ./.dlt/config.toml:/opt/airflow/dags/.dlt/config.toml:ro
+      - airflow_data:/opt/airflow/db
+    command:
+      - bash
+      - -c
+      - >
+        airflow db migrate &&
+        (airflow users create --username admin --password admin --firstname Admin --lastname User --role Admin --email admin@kumparan.local || true) &&
+        airflow scheduler &
+        exec airflow webserver
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
 volumes:
   mssql_data:
+  airflow_data:
