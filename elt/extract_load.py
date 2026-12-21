@@ -34,7 +34,7 @@ def run_hourly():
 
 
 def run_rerun(start: datetime, end: datetime):
-    return get_pipeline().run(kumparan_source(start=start, end=end, lag=None))
+    return get_pipeline().run(kumparan_source(start=start, end=end))
 
 
 def run_backfill(start_year: int = 2015, end_year: int | None = None):
